@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081914">
+<meta name="description" content="一棵会发光、会下雪的电子圣诞树，藏着一份圣诞祝福。">
+<title>给你一棵圣诞树</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #081914;
+    color: #f6ead0;
+    --gold: #ebcb89;
+    --line: rgba(233, 208, 150, .21);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 2px solid #fff0bb; outline-offset: 5px; }
+  .scene {
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto minmax(320px, 1fr) auto;
+    min-height: 640px;
+    min-height: max(640px, 100svh);
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 60%, #294431 0%, #122c23 28%, transparent 63%),
+      #081914;
+  }
+  .scene::after {
+    position: absolute;
+    z-index: -1;
+    inset: 12px;
+    content: "";
+    border: 1px solid rgba(227, 201, 147, .14);
+    pointer-events: none;
+  }
+  .snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(23px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) 0 max(26px, env(safe-area-inset-left));
+  }
+  .date { color: var(--gold); font: 500 13px Georgia, serif; letter-spacing: .24em; }
+  .date span { margin-right: .5em; }
+  .music, .close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: #112820;
+    color: var(--gold);
+  }
+  .music[aria-pressed="true"] { background: #ead097; color: #203a29; }
+  .music svg, .close svg { width: 18px; height: 18px; }
+  .heading { text-align: center; padding: clamp(6px, 2.7vh, 30px) 20px 0; }
+  .heading p {
+    color: #e9c882;
+    font: italic 400 clamp(20px, 3.4vw, 29px) Georgia, serif;
+    margin: 0 0 7px;
+  }
+  .heading h1 {
+    font-family: "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif;
+    font-size: clamp(38px, 8.9vw, 68px);
+    font-weight: 500;
+    letter-spacing: .17em;
+    margin: 0 -.17em 0 0;
+    line-height: 1.16;
+    text-shadow: 0 0 34px rgba(246, 220, 148, .21);
+  }
+  .stage {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: min(100%, 620px);
+    min-height: 0;
+    margin: 0 auto;
+  }
+  .tree {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+  }
+  .sparkle {
+    position: absolute;
+    left: 50%;
+    top: var(--star-y, 12%);
+    transform: translate(-50%, -50%);
+    border: 0;
+    background: none;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+  }
+  .actions {
+    display: grid;
+    justify-items: center;
+    padding: 0 20px max(34px, calc(env(safe-area-inset-bottom) + 18px));
+    gap: 11px;
+  }
+  .gift {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    min-height: 49px;
+    padding: 8px 26px;
+    border: 1px solid #fae7be;
+    border-radius: 99px;
+    background: linear-gradient(120deg, #f4dfa9, #dcac62);
+    color: #282419;
+    box-shadow: 0 4px 22px #e7b46a22;
+    font-weight: 650;
+    letter-spacing: .12em;
+  }
+  .gift:hover { filter: brightness(1.1); }
+  .gift:active { transform: scale(.97); }
+  .gift svg { width: 19px; height: 19px; }
+  .hint { color: #c4c3ac; margin: 0; font-size: 13px; letter-spacing: .08em; }
+  dialog {
+    width: min(380px, calc(100% - 40px));
+    text-align: center;
+    background: #f8edda;
+    color: #283c2e;
+    border: 1px solid #c7a979;
+    border-radius: 6px;
+    padding: 48px 20px 38px;
+    box-shadow: 0 24px 110px #0009;
+  }
+  dialog[open] { animation: open .35s ease-out both; }
+  dialog::backdrop { background: #03110cd4; }
+  .close { position: absolute; right: 11px; top: 11px; border-color: #793a2633; background: transparent; color: #793a26; }
+  .seal {
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    width: 48px;
+    height: 48px;
+    background: #822e34;
+    color: #f8dfad;
+    border-radius: 50%;
+    outline: 1px solid #a55051;
+    outline-offset: 3px;
+    font: 29px Georgia, serif;
+  }
+  dialog h2 { margin: 0 0 17px; font-family: "Songti SC", SimSun, serif; font-size: 26px; }
+  .wish { font-size: 16px; line-height: 1.9; margin: 0; }
+  .signoff { margin: 23px 0 0; color: #823d35; font: italic 19px Georgia, serif; }
+  @keyframes open {
+    from { opacity: 0; transform: translateY(15px) scale(.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (max-height: 720px) {
+    .actions { padding-bottom: max(25px, calc(env(safe-area-inset-bottom) + 13px)); }
+    .heading { padding-top: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+</style>
+</head>
+<body>
+<main class="scene">
+  <canvas class="snow" aria-hidden="true"></canvas>
+  <header class="top">
+    <div class="date"><span aria-hidden="true">✦</span>12.25</div>
+    <button class="music" type="button" aria-label="圣诞铃声" aria-pressed="false" title="圣诞铃声">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V6l11-2v12M9 7l11-2"/><ellipse cx="6.5" cy="18.5" rx="2.5" ry="2"/><ellipse cx="17.5" cy="16.5" rx="2.5" ry="2"/>
+      </svg>
+    </button>
+  </header>
+  <div class="heading">
+    <p lang="en">Merry Christmas</p>
+    <h1>圣诞快乐</h1>
+  </div>
+  <div class="stage">
+    <canvas class="tree" role="img" aria-label="雪夜里，一棵缀满金色灯串的圣诞树，树下放着礼物。"></canvas>
+    <button class="sparkle" type="button" aria-label="点亮树顶的星星" title="点亮树顶的星星"></button>
+  </div>
+  <div class="actions">
+    <button class="gift" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v9H4zm-1-4h18v4H3zm9 0v13m0-13C8 7 6 6 6 4.5a1.5 1.5 0 0 1 3 0L12 7zm0 0c4 0 6-1 6-2.5a1.5 1.5 0 0 0-3 0L12 7z"/></svg>
+      拆开礼物
+    </button>
+    <p class="hint">左右滑动转动圣诞树 · 轻点星星</p>
+  </div>
+</main>
+<dialog aria-labelledby="wish-title">
+  <form method="dialog">
+    <button class="close" aria-label="合上贺卡">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </form>
+  <div class="seal" aria-hidden="true">✦</div>
+  <h2 id="wish-title">给你的圣诞祝福</h2>
+  <p class="wish">愿这个冬天有人陪你看雪，<br>有热饮暖手，也有好事等着你。<br>今夜的这棵小树，送给你。</p>
+  <p class="signoff" lang="en">With love, at Christmas</p>
+</dialog>
+<script>
+(() => {
+  'use strict';
+
+  const tree = document.querySelector('.tree');
+  const stage = document.querySelector('.stage');
+  const snow = document.querySelector('.snow');
+  const sparkle = document.querySelector('.sparkle');
+  const gift = document.querySelector('.gift');
+  const dialog = document.querySelector('dialog');
+  const music = document.querySelector('.music');
+  const ctx = tree.getContext('2d');
+  const sky = snow.getContext('2d');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tau = Math.PI * 2;
+  const gold = ['#fff4ca', '#ffd68f', '#e5a958', '#fddea8', '#fff1ab'];
+  const pine = ['#304d35', '#466643', '#567851', '#70955f', '#89a56a', '#254834'];
+  const ornaments = ['#d2655d', '#e7b559', '#eee1bf', '#b54546'];
+  let seed = 41326;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const between = (a, b) => a + random() * (b - a);
+  const pick = colors => colors[Math.floor(random() * colors.length)];
+  const envelope = h => 14 + 122 * Math.pow(h, .94) + 11 * h * Math.cos(h * 32);
+  const flurries = Array.from({ length: 100 }, () => ({
+    x: random(), y: random(), r: between(.45, 1.9), speed: between(.015, .067),
+    a: between(.17, .8), phase: random() * tau
+  }));
+  const needles = Array.from({ length: 4300 }, () => {
+    const h = Math.pow(random(), .69);
+    const theta = random() * tau;
+    const radius = envelope(h) * between(.35, 1.05);
+    return {
+      h, theta, radius, size: between(.5, 1.6),
+      color: pick(pine), alpha: between(.3, .84)
+    };
+  });
+  const bulbs = Array.from({ length: 270 }, () => {
+    const h = Math.pow(random(), .78);
+    return {
+      h, theta: random() * tau, radius: envelope(h) * between(.81, 1.03),
+      size: between(.6, 1.8), color: pick(gold), phase: random() * tau
+    };
+  });
+  const baubles = Array.from({ length: 33 }, (_, i) => {
+    const h = .12 + .85 * (i / 33);
+    return {
+      h, theta: i * 2.39996, radius: envelope(h) * between(.91, 1.03),
+      size: between(2.4, 5.3), color: ornaments[i % ornaments.length]
+    };
+  });
+  const ribbon = Array.from({ length: 340 }, (_, i) => {
+    const h = .067 + .92 * (i / 339);
+    return {
+      h, theta: h * tau * 5.5, radius: envelope(h) * 1.025,
+      size: between(.66, 1.5), color: pick(gold)
+    };
+  });
+
+  function glowSprite() {
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 48;
+    const brush = stamp.getContext('2d');
+    const gradient = brush.createRadialGradient(24, 24, 0, 24, 24, 24);
+    gradient.addColorStop(0, '#ffe2aafa');
+    gradient.addColorStop(.14, '#ffd685ad');
+    gradient.addColorStop(.43, '#e8a54538');
+    gradient.addColorStop(1, '#e79d3e00');
+    brush.fillStyle = gradient;
+    brush.fillRect(0, 0, 48, 48);
+    return stamp;
+  }
+  const glow = glowSprite();
+  let width, height, skyWidth, skyHeight, scale, centerX, centerY;
+  let turn = -.9;
+  let lastFrame = 0;
+  let starFlash = -10;
+  let particles = [];
+  let drag = null;
+
+  function fit(canvas, context) {
+    const { width, height } = canvas.getBoundingClientRect();
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return [width, height];
+  }
+
+  function resize() {
+    [width, height] = fit(tree, ctx);
+    [skyWidth, skyHeight] = fit(snow, sky);
+    scale = Math.min(width / 350, height / 438, 1.5);
+    centerX = width / 2;
+    centerY = height / 2;
+    stage.style.setProperty('--star-y', (centerY - 175 * scale) + 'px');
+    paint(performance.now());
+  }
+
+  function snowfield(t) {
+    sky.clearRect(0, 0, skyWidth, skyHeight);
+    const time = motion.matches ? 0 : t;
+    sky.fillStyle = '#fff2d0';
+    for (const flake of flurries) {
+      const x = flake.x * skyWidth + Math.sin(time * .54 + flake.phase) * 14;
+      const y = ((flake.y + time * flake.speed) % 1) * skyHeight;
+      sky.globalAlpha = flake.a;
+      sky.beginPath();
+      sky.arc(x, y, flake.r, 0, tau);
+      sky.fill();
+    }
+    sky.globalAlpha = 1;
+  }
+
+  function disc(x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, tau);
+    ctx.fill();
+  }
+
+  function halo(x, y, size, opacity) {
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
+    ctx.globalAlpha = 1;
+  }
+
+  function project(point) {
+    const angle = point.theta + turn;
+    const depth = Math.cos(angle) * point.radius;
+    const perspective = 1 + depth * .0011;
+    return {
+      x: Math.sin(angle) * point.radius * perspective,
+      y: -143 + point.h * 304 + depth * .11,
+      depth, perspective
+    };
+  }
+
+  function polygon(points, color) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function parcel(x, y, w, h, palette) {
+    const [front, side, lid, ribbonColor] = palette;
+    const dx = w * .25;
+    ctx.save();
+    ctx.translate(x, y);
+    polygon([[0, 0], [w, 0], [w, h], [0, h]], front);
+    polygon([[w, 0], [w + dx, -7], [w + dx, h - 7], [w, h]], side);
+    polygon([[0, 0], [dx, -7], [w + dx, -7], [w, 0]], lid);
+    polygon([[w * .44, 0], [w * .57, 0], [w * .57, h], [w * .44, h]], ribbonColor);
+    polygon([[w * .44, 0], [w * .44 + dx, -7], [w * .57 + dx, -7], [w * .57, 0]], ribbonColor);
+    ctx.strokeStyle = ribbonColor;
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(w * .62, -3);
+    ctx.bezierCurveTo(w * .21, -5, w * .29, -16, w * .43, -12);
+    ctx.quadraticCurveTo(w * .54, -10, w * .62, -3);
+    ctx.bezierCurveTo(w * .77, -19, w * 1.08, -12, w * .62, -3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function ground() {
+    ctx.save();
+    ctx.translate(0, 182);
+    ctx.scale(1, .23);
+    const pool = ctx.createRadialGradient(0, 0, 10, 0, 0, 176);
+    pool.addColorStop(0, '#c3bd783c');
+    pool.addColorStop(.56, '#a5a87d19');
+    pool.addColorStop(1, '#a5a87d00');
+    disc(0, 0, 176, pool);
+    ctx.restore();
+    parcel(48, 151, 27, 23, ['#b38750', '#77533a', '#d5ac66', '#f0db9d']);
+    parcel(-84, 152, 36, 26, ['#8d4445', '#583033', '#ab5f58', '#dfb77a']);
+    parcel(-36, 165, 48, 26, ['#a84848', '#753438', '#bd6055', '#ecd098']);
+    parcel(33, 169, 31, 21, ['#647758', '#3b5244', '#819071', '#debf83']);
+    parcel(-100, 175, 24, 15, ['#7f8057', '#545c42', '#a39b66', '#e7cd87']);
+  }
+
+  function star(t) {
+    const flash = Math.max(0, 1 - (t - starFlash) / .8);
+    const pulse = motion.matches ? 0 : Math.sin(t * 2) * .09;
+    halo(0, -175, 130 + flash * 40, .83 + pulse);
+    halo(0, -175, 63, .95);
+    const points = Array.from({length: 10}, (_, i) => {
+      const a = i * Math.PI / 5 - Math.PI / 2;
+      const r = i % 2 ? 7 : 17;
+      return [r * Math.cos(a), -175 + r * Math.sin(a)];
+    });
+    polygon(points, '#ffe2a0');
+    for (let i = 0; i < points.length; i += 2) {
+      polygon([[0, -175], points[i], points[(i + 1) % 10]], '#fff7d7');
+    }
+  }
+
+  function drawBulb(point, t, isRibbon) {
+    const { x, y, depth, perspective } = project(point);
+    const phase = point.phase ?? point.h * 38;
+    const twinkle = .68 + Math.sin(t * 2.5 + phase) * .29;
+    const brightness = (depth < -4 ? .22 : 1) * twinkle;
+    const size = point.size * perspective;
+    if (depth >= -4 && (size > 1 || isRibbon)) halo(x, y, size * 13, brightness * .6);
+    ctx.globalAlpha = brightness;
+    disc(x, y, size, point.color);
+    ctx.globalAlpha = 1;
+  }
+
+  function paint(ms) {
+    if (!scale) return;
+    const t = ms / 1000;
+    snowfield(t);
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.scale(scale, scale);
+    const litTime = motion.matches ? 0 : t;
+    halo(0, 114, 300, .13);
+    ctx.fillStyle = '#584839';
+    ctx.fillRect(-7, 134, 14, 39);
+    for (const point of needles) {
+      const { x, y, depth, perspective } = project(point);
+      ctx.globalAlpha = point.alpha * (depth < 0 ? .41 : 1);
+      ctx.fillStyle = point.color;
+      const s = point.size * perspective;
+      ctx.fillRect(x, y, s * 1.85, s);
+    }
+    ctx.globalAlpha = 1;
+    for (const point of baubles) {
+      const { x, y, depth, perspective } = project(point);
+      if (depth < 0) continue;
+      const r = point.size * perspective;
+      disc(x, y + .9, r, '#13291f');
+      disc(x, y, r, point.color);
+      disc(x - r * .28, y - r * .29, r * .26, '#fff0ca');
+      ctx.fillStyle = '#bca66c';
+      ctx.fillRect(x - 1, y - r - 1, 2, 2);
+    }
+    for (const point of ribbon) drawBulb(point, litTime, true);
+    for (const point of bulbs) drawBulb(point, litTime, false);
+    ground();
+    star(t);
+    particles = particles.filter(p => t - p.start < 1.35);
+    for (const p of particles) {
+      const age = t - p.start;
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.35);
+      disc(p.x + p.vx * age, p.y + p.vy * age + 90 * age * age, p.r, p.color);
+    }
+    ctx.restore();
+  }
+
+  let frameId = 0;
+  function animate(ms) {
+    if (ms - lastFrame > 27) {
+      if (!drag && lastFrame) turn += Math.min(ms - lastFrame, 50) * .00022;
+      lastFrame = ms;
+      paint(ms);
+    }
+    frameId = requestAnimationFrame(animate);
+  }
+
+  function updateMotion() {
+    cancelAnimationFrame(frameId);
+    lastFrame = 0;
+    if (!motion.matches && !document.hidden) frameId = requestAnimationFrame(animate);
+    else paint(performance.now());
+  }
+
+  function burst() {
+    const start = performance.now() / 1000;
+    starFlash = start;
+    if (!motion.matches) {
+      particles = Array.from({ length: 75 }, () => ({
+        start, x: 0, y: -175, vx: between(-145, 145), vy: between(-140, 110),
+        r: between(.6, 2.6), color: pick(gold)
+      }));
+    }
+    paint(performance.now());
+  }
+
+  tree.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = { pointer: event.pointerId, x: event.clientX };
+    tree.setPointerCapture(event.pointerId);
+  });
+  tree.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    turn += (event.clientX - drag.x) * .013;
+    drag.x = event.clientX;
+    if (motion.matches) paint(performance.now());
+  });
+  tree.addEventListener('lostpointercapture', () => { drag = null; });
+  sparkle.addEventListener('click', burst);
+  gift.addEventListener('click', () => { burst(); dialog.showModal(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+
+  // Chime arrangement of the traditional Jingle Bells refrain.
+  const melody = [
+    [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],
+    [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[62,1],[62,1],[64,1],[62,2],[67,2],
+    [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],
+    [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[67,1],[67,1],[65,1],[62,1],[60,4]
+  ];
+  let audioContext;
+  let output;
+  let musicTimer;
+  let playback = 0;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+
+  function chime(note, time, length) {
+    const freq = 440 * 2 ** ((note - 69) / 12);
+    const decay = Math.min(1.35, length + .39);
+    for (const [ratio, level] of [[1, .12], [2, .036], [3.01, .013]]) {
+      const wave = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      wave.frequency.value = freq * ratio;
+      volume.gain.setValueAtTime(.0001, time);
+      volume.gain.exponentialRampToValueAtTime(level, time + .013);
+      volume.gain.exponentialRampToValueAtTime(.0001, time + decay);
+      wave.connect(volume).connect(output);
+      wave.start(time);
+      wave.stop(time + decay + .02);
+      const destination = output;
+      wave.onended = () => { wave.disconnect(); volume.disconnect(destination); };
+    }
+  }
+
+  function playRefrain() {
+    let cursor = audioContext.currentTime + .07;
+    for (const [note, beats] of melody) {
+      chime(note, cursor, beats * .31);
+      cursor += beats * .31;
+    }
+    musicTimer = setTimeout(playRefrain, (cursor - audioContext.currentTime + 1.3) * 1000);
+  }
+
+  if (!Audio) music.hidden = true;
+  music.addEventListener('click', async () => {
+    const attempt = ++playback;
+    if (music.getAttribute('aria-pressed') === 'true') {
+      clearTimeout(musicTimer);
+      output?.disconnect();
+      output = undefined;
+      music.setAttribute('aria-pressed', 'false');
+      return;
+    }
+
+    music.setAttribute('aria-pressed', 'true');
+    try {
+      audioContext ??= new Audio();
+      await audioContext.resume();
+      if (attempt !== playback) return;
+      output = audioContext.createGain();
+      output.gain.value = .65;
+      output.connect(audioContext.destination);
+      playRefrain();
+    } catch {
+      if (attempt === playback) music.setAttribute('aria-pressed', 'false');
+    }
+  });
+
+  new ResizeObserver(resize).observe(stage);
+  motion.addEventListener('change', updateMotion);
+  document.addEventListener('visibilitychange', updateMotion);
+  resize();
+  updateMotion();
+})();
+</script>
+</body>
+</html>
